@@ -22,11 +22,10 @@ on:
 
 jobs:
   Prepare:
-    uses: pyTooling/Actions/.github/workflows/PrepareJob.yml@r7
+    uses: pyTooling/Actions/.github/workflows/PrepareJob.yml@r9
 
-  # '@dev' until pyTooling/Actions releases these two templates; then '@r8' like the rest.
   CheckMarketplace:
-    uses: pyTooling/Actions/.github/workflows/CheckMarketplaceMetadata.yml@dev
+    uses: pyTooling/Actions/.github/workflows/CheckMarketplaceMetadata.yml@r9
 
   Build:
     name: ${{ matrix.os.icon }} Build 1 on ${{ matrix.os.name }} - Upload artifact
@@ -1285,7 +1284,7 @@ jobs:
             backend/${{ matrix.os.name }}-backend-zipline/lib/shared.py
 
   TriggerTaggedRelease:
-    uses: pyTooling/Actions/.github/workflows/TagReleaseCommit.yml@r7
+    uses: pyTooling/Actions/.github/workflows/TagReleaseCommit.yml@r9
     needs:
       - Prepare
       - CheckMarketplace
@@ -1313,7 +1312,7 @@ jobs:
     secrets: inherit
 
   UpdateVersionBranch:
-    uses: pyTooling/Actions/.github/workflows/UpdateVersionBranch.yml@dev
+    uses: pyTooling/Actions/.github/workflows/UpdateVersionBranch.yml@r9
     needs:
       - Prepare
       - CheckMarketplace
