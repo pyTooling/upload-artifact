@@ -122,7 +122,8 @@ If one of these limitations applies, `auto` uses `actions`, while `zipline-ci` f
 
 > [!NOTE]
 > `zipline-ci` is a third-party action running a precompiled binary, which gets the job's token for GitHub's artifact
-> storage. Therefore, it's pinned to a commit, and it's only executed if it was selected.
+> storage. It's only executed if it was selected. It's used by its version tag `v7`, so compatible updates are used
+> at once.
 >
 > GitHub's runner downloads the actions of both backends when a job is set up, also if only one of them is used. If an
 > organization restricts the allowed actions, `zipline-ci/upload-artifact@*` needs to be allowed, too.
@@ -192,7 +193,7 @@ To ensure files are extracted and assigned to the owner/group of the extracting 
 ## Dependencies
 
 * [actions/upload-artifact@v7](https://github.com/actions/upload-artifact)
-* [zipline-ci/upload-artifact@v7.0.0](https://github.com/zipline-ci/upload-artifact) (optional backend)
+* [zipline-ci/upload-artifact@v7](https://github.com/zipline-ci/upload-artifact) (optional backend)
 
 
 ## Competing Actions
