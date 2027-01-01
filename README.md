@@ -153,6 +153,7 @@ To ensure files are extracted and assigned to the owner/group of the extracting 
 * [eviden-actions/upload-artifact](https://github.com/eviden-actions/upload-artifact)
 * [nmerget/upload-gzip-artifact](https://github.com/nmerget/upload-gzip-artifact)
 * [alehechka/upload-tartifact](https://github.com/alehechka/upload-tartifact)
+* [zipline-ci/upload-artifact](https://github.com/zipline-ci/upload-artifact)
 
 
 ## Contributors
