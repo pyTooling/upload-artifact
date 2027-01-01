@@ -1079,6 +1079,7 @@ jobs:
         os:
           - {icon: '🐧', name: 'Ubuntu',      image: 'ubuntu-26.04',     auto: 'zipline-ci'}
           - {icon: '⛄', name: 'Ubuntu-ARM',  image: 'ubuntu-26.04-arm', auto: 'zipline-ci'}
+          - {icon: '🍎', name: 'macOS-Intel', image: 'macos-15-intel',   auto: 'zipline-ci'}
           - {icon: '🍏', name: 'macOS',       image: 'macos-15',         auto: 'zipline-ci'}
           - {icon: '🪟', name: 'Windows',     image: 'windows-2025',     auto: 'actions'   }
           - {icon: '🏢', name: 'Windows-ARM', image: 'windows-11-arm',   auto: 'actions'   }
