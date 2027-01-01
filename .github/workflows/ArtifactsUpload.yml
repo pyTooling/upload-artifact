@@ -1067,6 +1067,219 @@ jobs:
           unexpected-files: |
             .library
 
+  Verify-Backend:
+    name: ${{ matrix.os.icon }} Verify backends on ${{ matrix.os.name }}
+    runs-on: ${{ matrix.os.image }}
+    permissions:
+      actions:  read  # required to list the artifacts matching a pattern
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - {icon: '🐧', name: 'Ubuntu',      image: 'ubuntu-26.04',     auto: 'zipline-ci'}
+          - {icon: '⛄', name: 'Ubuntu-ARM',  image: 'ubuntu-26.04-arm', auto: 'zipline-ci'}
+          - {icon: '🍎', name: 'macOS-Intel', image: 'macos-15-intel',   auto: 'zipline-ci'}
+          - {icon: '🍏', name: 'macOS',       image: 'macos-15',         auto: 'zipline-ci'}
+          - {icon: '🪟', name: 'Windows',     image: 'windows-2025',     auto: 'actions'   }
+          - {icon: '🏢', name: 'Windows-ARM', image: 'windows-11-arm',   auto: 'actions'   }
+
+    steps:
+      - name: ⏬ Checkout repository to use local actions
+        uses: actions/checkout@v7
+
+      - uses: ./.github/actions/create-files
+
+      - name: 📤 Upload artifact by the default backend
+        uses: ./
+        id: default
+        with:
+          name: ${{ matrix.os.name }}-backend-default
+          path: |
+            document1.txt
+            *.log
+            bin/*.py
+            lib/
+
+      - name: 📤 Upload artifact by backend 'actions'
+        uses: ./
+        id: actions
+        with:
+          name: ${{ matrix.os.name }}-backend-actions
+          backend: actions
+          path: |
+            document1.txt
+            *.log
+            bin/*.py
+            lib/
+
+      - name: 📤 Upload artifact by backend 'auto'
+        uses: ./
+        id: auto
+        with:
+          name: ${{ matrix.os.name }}-backend-auto
+          backend: auto
+          path: |
+            document1.txt
+            *.log
+            bin/*.py
+            lib/
+
+      - name: 📤 Upload artifact by backend 'auto' in mode 'legacy'
+        uses: ./
+        id: legacy
+        with:
+          name: ${{ matrix.os.name }}-backend-legacy
+          backend: auto
+          mode: legacy
+          path: |
+            document1.txt
+            *.log
+            bin/*.py
+            lib/
+
+      - name: 📤 Upload artifact by backend 'zipline-ci'
+        uses: ./
+        id: zipline
+        continue-on-error: true
+        with:
+          name: ${{ matrix.os.name }}-backend-zipline
+          backend: zipline-ci
+          path: |
+            document1.txt
+            *.log
+            bin/*.py
+            lib/
+
+      - name: 📋 Verify selected backends
+        shell: bash
+        run: |
+          # 📋 Verify selected backends
+          errors=0
+          CheckBackend() {
+            if [[ "$2" == "$3" ]]; then
+              printf -- "%s\n" "$1: '$2'"
+            else
+              printf -- "::error title=%s::%s\n" "Verify-Backend" "$1: '$2' instead of '$3'."
+              errors=$((errors + 1))
+            fi
+          }
+
+          CheckBackend "Default"                    "${{ steps.default.outputs.backend }}" "actions"
+          CheckBackend "Backend 'actions'"          "${{ steps.actions.outputs.backend }}" "actions"
+          CheckBackend "Backend 'auto'"             "${{ steps.auto.outputs.backend }}"    "${{ matrix.os.auto }}"
+          CheckBackend "Backend 'auto' (legacy)"    "${{ steps.legacy.outputs.backend }}"  "${{ matrix.os.auto }}"
+          # Without a binary for the system, backend 'zipline-ci' fails.
+          CheckBackend "Outcome of 'zipline-ci'"    "${{ steps.zipline.outcome }}"         "${{ matrix.os.auto == 'zipline-ci' && 'success' || 'failure' }}"
+
+          for artifactID in "${{ steps.default.outputs.artifact-id }}" "${{ steps.actions.outputs.artifact-id }}" "${{ steps.auto.outputs.artifact-id }}" "${{ steps.legacy.outputs.artifact-id }}"; do
+            if [[ ! "${artifactID}" =~ ^[0-9]+$ ]]; then
+              printf -- "::error title=%s::%s\n" "Verify-Backend" "Output 'artifact-id' is '${artifactID}'."
+              errors=$((errors + 1))
+            fi
+          done
+
+          if [[ ${errors} -ne 0 ]]; then
+            exit 1
+          fi
+
+      - name: 📥 Download artifacts
+        uses: pyTooling/download-artifact@dev
+        with:
+          pattern: ${{ matrix.os.name }}-backend-*
+          path: backend
+
+      - name: 📋 Verify extracted artifact content
+        uses: ./.github/actions/check-directory-content
+        with:
+          expected-files: |
+            backend/${{ matrix.os.name }}-backend-default/document1.txt
+            backend/${{ matrix.os.name }}-backend-default/analysis.log
+            backend/${{ matrix.os.name }}-backend-default/build.log
+            backend/${{ matrix.os.name }}-backend-default/bin/program.py
+            backend/${{ matrix.os.name }}-backend-default/bin/tool.py
+            backend/${{ matrix.os.name }}-backend-default/lib/common.py
+            backend/${{ matrix.os.name }}-backend-default/lib/shared.py
+            backend/${{ matrix.os.name }}-backend-default/lib/gui/main.py
+            backend/${{ matrix.os.name }}-backend-default/lib/gui/dialog.py
+            backend/${{ matrix.os.name }}-backend-actions/document1.txt
+            backend/${{ matrix.os.name }}-backend-actions/analysis.log
+            backend/${{ matrix.os.name }}-backend-actions/build.log
+            backend/${{ matrix.os.name }}-backend-actions/bin/program.py
+            backend/${{ matrix.os.name }}-backend-actions/bin/tool.py
+            backend/${{ matrix.os.name }}-backend-actions/lib/common.py
+            backend/${{ matrix.os.name }}-backend-actions/lib/shared.py
+            backend/${{ matrix.os.name }}-backend-actions/lib/gui/main.py
+            backend/${{ matrix.os.name }}-backend-actions/lib/gui/dialog.py
+            backend/${{ matrix.os.name }}-backend-auto/document1.txt
+            backend/${{ matrix.os.name }}-backend-auto/analysis.log
+            backend/${{ matrix.os.name }}-backend-auto/build.log
+            backend/${{ matrix.os.name }}-backend-auto/bin/program.py
+            backend/${{ matrix.os.name }}-backend-auto/bin/tool.py
+            backend/${{ matrix.os.name }}-backend-auto/lib/common.py
+            backend/${{ matrix.os.name }}-backend-auto/lib/shared.py
+            backend/${{ matrix.os.name }}-backend-auto/lib/gui/main.py
+            backend/${{ matrix.os.name }}-backend-auto/lib/gui/dialog.py
+            backend/${{ matrix.os.name }}-backend-legacy/document1.txt
+            backend/${{ matrix.os.name }}-backend-legacy/analysis.log
+            backend/${{ matrix.os.name }}-backend-legacy/build.log
+            backend/${{ matrix.os.name }}-backend-legacy/bin/program.py
+            backend/${{ matrix.os.name }}-backend-legacy/bin/tool.py
+            backend/${{ matrix.os.name }}-backend-legacy/lib/common.py
+            backend/${{ matrix.os.name }}-backend-legacy/lib/shared.py
+            backend/${{ matrix.os.name }}-backend-legacy/lib/gui/main.py
+            backend/${{ matrix.os.name }}-backend-legacy/lib/gui/dialog.py
+          unexpected-files: |
+            backend/${{ matrix.os.name }}-backend-default/.config
+            backend/${{ matrix.os.name }}-backend-default/bin/.settings
+            backend/${{ matrix.os.name }}-backend-default/lib/.library
+            backend/${{ matrix.os.name }}-backend-actions/.config
+            backend/${{ matrix.os.name }}-backend-actions/bin/.settings
+            backend/${{ matrix.os.name }}-backend-actions/lib/.library
+            backend/${{ matrix.os.name }}-backend-auto/.config
+            backend/${{ matrix.os.name }}-backend-auto/bin/.settings
+            backend/${{ matrix.os.name }}-backend-auto/lib/.library
+            backend/${{ matrix.os.name }}-backend-legacy/.config
+            backend/${{ matrix.os.name }}-backend-legacy/bin/.settings
+            backend/${{ matrix.os.name }}-backend-legacy/lib/.library
+
+      - name: 📋 Verify extracted artifact content (zipline-ci)
+        uses: ./.github/actions/check-directory-content
+        if: matrix.os.name != 'Windows' && matrix.os.name != 'Windows-ARM'
+        with:
+          expected-files: |
+            backend/${{ matrix.os.name }}-backend-zipline/document1.txt
+            backend/${{ matrix.os.name }}-backend-zipline/analysis.log
+            backend/${{ matrix.os.name }}-backend-zipline/build.log
+            backend/${{ matrix.os.name }}-backend-zipline/bin/program.py
+            backend/${{ matrix.os.name }}-backend-zipline/bin/tool.py
+            backend/${{ matrix.os.name }}-backend-zipline/lib/common.py
+            backend/${{ matrix.os.name }}-backend-zipline/lib/shared.py
+            backend/${{ matrix.os.name }}-backend-zipline/lib/gui/main.py
+            backend/${{ matrix.os.name }}-backend-zipline/lib/gui/dialog.py
+          unexpected-files: |
+            backend/${{ matrix.os.name }}-backend-zipline/.config
+            backend/${{ matrix.os.name }}-backend-zipline/bin/.settings
+            backend/${{ matrix.os.name }}-backend-zipline/lib/.library
+
+      - name: 📋 Verify file permissions
+        uses: ./.github/actions/file-is-executable
+        if: matrix.os.name != 'Windows' && matrix.os.name != 'Windows-ARM'
+        with:
+          files: |
+            backend/${{ matrix.os.name }}-backend-default/bin/program.py
+            backend/${{ matrix.os.name }}-backend-default/lib/common.py
+            backend/${{ matrix.os.name }}-backend-default/lib/shared.py
+            backend/${{ matrix.os.name }}-backend-actions/bin/program.py
+            backend/${{ matrix.os.name }}-backend-actions/lib/common.py
+            backend/${{ matrix.os.name }}-backend-actions/lib/shared.py
+            backend/${{ matrix.os.name }}-backend-auto/bin/program.py
+            backend/${{ matrix.os.name }}-backend-auto/lib/common.py
+            backend/${{ matrix.os.name }}-backend-auto/lib/shared.py
+            backend/${{ matrix.os.name }}-backend-zipline/bin/program.py
+            backend/${{ matrix.os.name }}-backend-zipline/lib/common.py
+            backend/${{ matrix.os.name }}-backend-zipline/lib/shared.py
+
   TriggerTaggedRelease:
     uses: pyTooling/Actions/.github/workflows/TagReleaseCommit.yml@r7
     needs:
@@ -1083,6 +1296,7 @@ jobs:
       - Inspect-double-directory
       - Inspect-unpredictable-wildcard
       - Verify-9
+      - Verify-Backend
     if: needs.Prepare.outputs.is_release_commit == 'true' && github.event_name != 'schedule'
     permissions:
       contents: write  # required for create tag
@@ -1110,6 +1324,7 @@ jobs:
       - Inspect-double-directory
       - Inspect-unpredictable-wildcard
       - Verify-9
+      - Verify-Backend
     if: needs.Prepare.outputs.is_release_tag == 'true'
     permissions:
       contents: write
