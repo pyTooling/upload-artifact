@@ -86,6 +86,15 @@ inputs:
     type: string
     required: false
     default: 'tar'
+  backend:
+    description: |
+      Action transferring the artifact. Allowed backends:
+        auto: Use 'zipline-ci' where it's supported, otherwise 'actions'
+        actions: Use 'actions/upload-artifact' (default)
+        zipline-ci: Use 'zipline-ci/upload-artifact' (Linux and macOS only)
+    type: string
+    required: false
+    default: 'actions'
   investigate:
     description: |
       If enabled, list content of the created tarball.
@@ -103,18 +112,70 @@ outputs:
   artifact-id:
     description: |
       GitHub ID of an Artifact, can be used by the REST API.
-    value: ${{ steps.upload.outputs.artifact-id || steps.upload-legacy.outputs.artifact-id }}
+    value: ${{ steps.upload.outputs.artifact-id || steps.upload-zipline.outputs.artifact-id || steps.upload-legacy.outputs.artifact-id || steps.upload-legacy-zipline.outputs.artifact-id }}
   artifact-url:
     description: |
       URL to download an Artifact. Can be used in many scenarios such as linking to
       artifacts in issues or pull requests. Users must be logged-in in order for this
       URL to work. This URL is valid as long as the artifact has not expired or the
       artifact, run or repository have not been deleted.
-    value: ${{ steps.upload.outputs.artifact-url || steps.upload-legacy.outputs.artifact-url}}
+    value: ${{ steps.upload.outputs.artifact-url || steps.upload-zipline.outputs.artifact-url || steps.upload-legacy.outputs.artifact-url || steps.upload-legacy-zipline.outputs.artifact-url }}
+  backend:
+    description: |
+      Backend, which transferred the artifact: 'actions' or 'zipline-ci'.
+    value: ${{ steps.backend.outputs.backend }}
 
 runs:
   using: composite
   steps:
+    - name: 🔀 Select backend
+      id: backend
+      shell: bash
+      env:
+        BACKEND: ${{ inputs.backend }}
+      run: |
+        # 🔀 Select backend
+        ANSI_LIGHT_BLUE=$'\x1b[94m'
+        ANSI_NOCOLOR=$'\x1b[0m'
+
+        # Reason, why backend 'zipline-ci' can't be used; empty, if it can.
+        unsupported=""
+        if [[ "${RUNNER_OS}" != "Linux" && "${RUNNER_OS}" != "macOS" ]]; then
+          unsupported="it has no binary for ${RUNNER_OS}"
+        elif [[ "${RUNNER_ARCH}" != "X64" && "${RUNNER_ARCH}" != "ARM64" ]]; then
+          unsupported="it has no binary for architecture ${RUNNER_ARCH}"
+        elif [[ "${RUNNER_OS}" == "Linux" && "$(ldd --version 2>&1)" == *musl* ]]; then
+          unsupported="its Linux binaries need glibc, but this system uses musl"
+        fi
+
+        case "${BACKEND}" in
+          auto)
+            if [[ "${unsupported}" == "" ]]; then
+              backend="zipline-ci"
+            else
+              backend="actions"
+              printf -- "%s\n" "Backend 'zipline-ci' isn't used: ${unsupported}."
+            fi
+            ;;
+          actions)
+            backend="actions"
+            ;;
+          zipline-ci)
+            if [[ "${unsupported}" != "" ]]; then
+              printf -- "::error title=%s::%s\n" "pyTooling/upload-artifact" "Backend 'zipline-ci' can't be used: ${unsupported}. Use backend 'auto' or 'actions'."
+              exit 1
+            fi
+            backend="zipline-ci"
+            ;;
+          *)
+            printf -- "::error title=%s::%s\n" "pyTooling/upload-artifact" "Unknown backend '${BACKEND}'. Allowed backends: auto, actions, zipline-ci."
+            exit 1
+            ;;
+        esac
+
+        printf -- "%s\n" "Selected backend: ${ANSI_LIGHT_BLUE}${backend}${ANSI_NOCOLOR}"
+        printf -- "backend=%s\n" "${backend}" >> "${GITHUB_OUTPUT}"
+
     - name: Create tarball from given file patterns
       id: prepare
       if: inputs.mode == 'tar'
@@ -305,7 +366,7 @@ runs:
     - name: 📤 Upload artifact (tarball)
       uses: actions/upload-artifact@v7
       id: upload
-      if: inputs.mode == 'tar'
+      if: inputs.mode == 'tar' && steps.backend.outputs.backend == 'actions'
       with:
         name: ${{ inputs.name }}
         path: ${{ inputs.tarball-name }}
@@ -314,6 +375,19 @@ runs:
         compression-level: ${{ inputs.compression-level }}
         overwrite: ${{ inputs.overwrite }}
 #        include-hidden-files:
+
+    # https://github.com/zipline-ci/upload-artifact
+    - name: 📤 Upload artifact (tarball, zipline-ci)
+      uses: zipline-ci/upload-artifact@c1e7ba55a785396c007862359678f8990250fb17  # v7.0.0
+      id: upload-zipline
+      if: inputs.mode == 'tar' && steps.backend.outputs.backend == 'zipline-ci'
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.tarball-name }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        retention-days: ${{ inputs.retention-days }}
+        compression-level: ${{ inputs.compression-level }}
+        overwrite: ${{ inputs.overwrite }}
 
     - name: Remove temporary tarball
       id: cleanup
@@ -342,7 +416,20 @@ runs:
     - name: 📤 Upload artifact (legacy)
       uses: actions/upload-artifact@v7
       id: upload-legacy
-      if: inputs.mode == 'legacy'
+      if: inputs.mode == 'legacy' && steps.backend.outputs.backend == 'actions'
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        retention-days: ${{ inputs.retention-days }}
+        compression-level: ${{ inputs.compression-level }}
+        overwrite: ${{ inputs.overwrite }}
+        include-hidden-files: ${{ inputs.include-hidden-files }}
+
+    - name: 📤 Upload artifact (legacy, zipline-ci)
+      uses: zipline-ci/upload-artifact@c1e7ba55a785396c007862359678f8990250fb17  # v7.0.0
+      id: upload-legacy-zipline
+      if: inputs.mode == 'legacy' && steps.backend.outputs.backend == 'zipline-ci'
       with:
         name: ${{ inputs.name }}
         path: ${{ inputs.path }}
