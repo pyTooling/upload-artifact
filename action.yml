@@ -378,7 +378,7 @@ runs:
 
     # https://github.com/zipline-ci/upload-artifact
     - name: 📤 Upload artifact (tarball, zipline-ci)
-      uses: zipline-ci/upload-artifact@c1e7ba55a785396c007862359678f8990250fb17  # v7.0.0
+      uses: zipline-ci/upload-artifact@v7
       id: upload-zipline
       if: inputs.mode == 'tar' && steps.backend.outputs.backend == 'zipline-ci'
       with:
@@ -427,7 +427,7 @@ runs:
         include-hidden-files: ${{ inputs.include-hidden-files }}
 
     - name: 📤 Upload artifact (legacy, zipline-ci)
-      uses: zipline-ci/upload-artifact@c1e7ba55a785396c007862359678f8990250fb17  # v7.0.0
+      uses: zipline-ci/upload-artifact@v7
       id: upload-legacy-zipline
       if: inputs.mode == 'legacy' && steps.backend.outputs.backend == 'zipline-ci'
       with:
