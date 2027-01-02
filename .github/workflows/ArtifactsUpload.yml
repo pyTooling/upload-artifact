@@ -61,7 +61,7 @@ jobs:
             lib/
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-release' with investigate
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-release
@@ -73,7 +73,7 @@ jobs:
             lib/
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-legacy-release' with legacy
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-legacy-release
@@ -85,7 +85,7 @@ jobs:
             lib/
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-lib'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-lib
@@ -123,7 +123,7 @@ jobs:
             document1.txt
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-single-file'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-single-file
@@ -160,7 +160,7 @@ jobs:
             bin/program.py
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-single-file-in-directory'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-single-file-in-directory
@@ -198,7 +198,7 @@ jobs:
             bin/tool.py
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-double-file-in-directory'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-double-file-in-directory
@@ -238,7 +238,7 @@ jobs:
             lib/gui/dialog.py
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-triple-file-in-directory'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-triple-file-in-directory
@@ -278,7 +278,7 @@ jobs:
             lib/gui/dialog.py
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-double-file-in-deep-directory'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-double-file-in-deep-directory
@@ -316,7 +316,7 @@ jobs:
             bin
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-single-directory'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-single-directory
@@ -354,7 +354,7 @@ jobs:
             lib
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-double-directory'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-double-directory
@@ -394,7 +394,7 @@ jobs:
             *.foo
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-unpredictable-wildcard'
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-pyTooling-unpredictable-wildcard
@@ -434,7 +434,7 @@ jobs:
             *.dll
 
       - name: 📤 Upload artifact '${{ matrix.os.name }}-pyTooling-nofile' with warning
-        uses: pyTooling/upload-artifact@main
+        uses: pyTooling/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ matrix.os.name }}-github-nofile
